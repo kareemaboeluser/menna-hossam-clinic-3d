@@ -291,7 +291,17 @@ const SHOTS = {
   photo:{ target: new THREE.Vector3(0.000, 0.012, 0.012), az: -8, el: 44, d: 0.44, fov: 34 }
 };
 const SH = Object.assign({}, SHOTS[SHOT] || SHOTS.wide);
-if (W < 560) { SH.fov = Math.max(20, SH.fov - 7); SH.d = SH.d * 1.32; }
+// portrait screens: fit the whole still life across the width, not the height
+{
+  const aspect = W / H;
+  if (aspect < 1) {
+    const vfov = SH.fov * Math.PI / 180;
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
+    const dW = 0.185 / Math.tan(hfov / 2);
+    const dH = 0.115 / Math.tan(vfov / 2);
+    SH.d = Math.max(dW, dH);
+  }
+}
 const camera = new THREE.PerspectiveCamera(SH.fov, W / H, 0.005, 20);
 const target = SH.target;
 const camPos = dirFrom(Number(Q.get('az') ?? SH.az), Number(Q.get('el') ?? SH.el)).multiplyScalar(Number(Q.get('d') ?? SH.d)).add(target);
