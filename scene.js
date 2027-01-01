@@ -64,14 +64,15 @@ const ENVS = {
   }  ,
   clinic: {  // a lab at night: one cold ceiling grid, one hard cool rim, black air
     name: 'lab night',
-    dome: ['#1c2228', '#0d1114', '#050708'], domeScale: 0.14,
+    dome: ['#161b20', '#0b0e11', '#050708'], domeScale: 0.20,
     boxes: [
-      { az: -104, el: 74, k: 4100, i: 14, w: 1.3, h: 1.3 },
-      { az: 10, el: 74, k: 4100, i: 5, w: 1.1, h: 1.1 },
-      { az: 166, el: 20, k: 9000, i: 36, w: 0.45, h: 2.8 },
-      { az: 84, el: 12, k: 5200, i: 3.2, w: 2.4, h: 1.2 }
+      { az: -104, el: 74, k: 4100, i: 6.0, w: 1.3, h: 1.3 },
+      { az: 10, el: 74, k: 4100, i: 2.4, w: 1.1, h: 1.1 },
+      { az: 166, el: 20, k: 9000, i: 9.0, w: 0.90, h: 3.0 },
+      { az: -86, el: 22, k: 6200, i: 5.0, w: 0.12, h: 2.4 },
+      { az: 84, el: 12, k: 5200, i: 1.6, w: 2.4, h: 1.2 }
     ],
-    env: 1.0, exposure: 0.80, bg: 0x0b0f12, dof: 0.0013
+    env: 1.0, exposure: 0.90, bg: 0x0b0f12, dof: 0.0007
   }
 };
 const ENVKEY = Q.get('e');
@@ -239,17 +240,17 @@ function contact(root, x, z, rx, rz, opacity = 0.8, rot = 0) {
 
 // ---------- second clinic: a sample rack instead of a dental tray ----------
 function buildLab(g, root) {
-  const steel = new THREE.MeshPhysicalMaterial({ color: 0x8b857b, metalness: 1.0, roughness: 0.50,
-    envMapIntensity: 1.2 });
+  const steel = new THREE.MeshPhysicalMaterial({ color: 0xbfc3c6, metalness: 0.35, roughness: 0.52,
+    envMapIntensity: 1.05 });
   // glass by alpha, not by transmission: the transmission pass samples the room behind the
   // tube and swallows whatever sits inside it, so the contents vanish. Alpha keeps them.
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x8fb2c0, metalness: 0, roughness: 0.045,
-    transparent: true, opacity: 0.12, side: THREE.DoubleSide, envMapIntensity: 1.35,
-    clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.52 });
-  const amber = new THREE.MeshPhysicalMaterial({ color: 0x4a0a04, metalness: 0, roughness: 0.5,
-    transmission: 0.0, ior: 1.36, clearcoat: 0.1, clearcoatRoughness: 0.3, envMapIntensity: 0.5 });
-  const serum = new THREE.MeshPhysicalMaterial({ color: 0x8a6a12, metalness: 0, roughness: 0.48,
-    transmission: 0.0, ior: 1.36, clearcoat: 0.1, clearcoatRoughness: 0.3, envMapIntensity: 0.5 });
+    transparent: true, opacity: 0.12, side: THREE.DoubleSide, envMapIntensity: 2.0,
+    clearcoat: 1, clearcoatRoughness: 0.01, ior: 1.52 });
+  const amber = new THREE.MeshPhysicalMaterial({ color: 0x4a0a04, metalness: 0, roughness: 0.18,
+    transmission: 0.0, ior: 1.36, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.2 });
+  const serum = new THREE.MeshPhysicalMaterial({ color: 0x8a6a12, metalness: 0, roughness: 0.2,
+    transmission: 0.0, ior: 1.36, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.2 });
 
   const bench = new THREE.MeshPhysicalMaterial({ color: 0xe4e6e8, metalness: 0.0, roughness: 0.55,
     roughnessMap: ROUGH, envMapIntensity: 1.0 });
@@ -277,7 +278,7 @@ function buildLab(g, root) {
   }
   rack.position.set(0.006, 0, 0.004); rack.rotation.y = -0.06;
   g.add(rack);
-  contact(root, 0.006, 0.004, 0.132, 0.064, 0.6);
+  contact(root, 0.006, 0.004, 0.118, 0.056, 0.95);
 
   // eight tubes: glass wall, a liquid column, a cap ring
   for (let i = 0; i < 8; i++) {
@@ -287,10 +288,18 @@ function buildLab(g, root) {
       Q.get('dbg') === 'liquid' ? new THREE.MeshBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0.15 }) : glass);
     wall.position.y = 0.039; t.add(wall);
     const lvl = 0.056 + ((i * 37) % 4) * 0.0042;
-    const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, lvl, 26), i % 3 === 1 ? serum : amber);
+    const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.0033, 0.0033, lvl, 26), i % 3 === 1 ? serum : amber);
+    const men = new THREE.Mesh(new THREE.TorusGeometry(0.0033, 0.00035, 8, 32),
+      new THREE.MeshPhysicalMaterial({ color: i % 3 === 1 ? 0xd0a52a : 0xb02a14, roughness: 0.25, metalness: 0, clearcoat: 1 }));
+    men.rotation.x = Math.PI / 2; men.position.y = lvl / 2 + 0.0004; liq.add(men);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0044, 0.00045, 8, 40), glass);
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.039; t.add(rim);
     liq.position.y = 0.0022 + lvl / 2; t.add(liq);
+    const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.00455, 0.00455, 0.070, 10, 1, true, -0.42, 0.34),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+    hl.position.y = 0.038; t.add(hl);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0046, 0.0046, 0.0055, 24),
-      new THREE.MeshPhysicalMaterial({ color: i % 3 === 1 ? 0x2f6f5e : (i % 3 === 2 ? 0xb4451f : 0xb9b3a6), roughness: 0.55, metalness: 0 }));
+      new THREE.MeshPhysicalMaterial({ color: i % 3 === 1 ? 0x8d2a6b : (i % 3 === 2 ? 0xb03518 : 0xc9541f), roughness: 0.45, metalness: 0 }));
     cap.position.y = 0.0785; t.add(cap);
     t.position.set(x, 0, z);
     t.rotation.z = (i % 2 ? 0.012 : -0.008);
@@ -322,8 +331,10 @@ function buildObjects(root) {
 
   // second clinic: a different room and a different instrument on the same spec
   if (Q.get('kit') === 'lab') {
-    const benchMat = new THREE.MeshPhysicalMaterial({ color: 0x151a1d, metalness: 0.0, roughness: 0.66,
-      roughnessMap: ROUGH, envMapIntensity: 1.1 });
+    const benchRough = ROUGH.clone(); benchRough.needsUpdate = true; benchRough.repeat.set(26, 26);
+    const benchMat = new THREE.MeshPhysicalMaterial({ color: Q.get('dbg') === 'bench' ? 0x0000ff : parseInt(Q.get('bcol') ?? '22262a', 16),
+      metalness: 0.0, roughness: Number(Q.get('brough') ?? 0.75), roughnessMap: Q.get('bmap') === '1' ? benchRough : null,
+      specularIntensity: Number(Q.get('bspec') ?? 0.25), envMapIntensity: 1.0 });
     const bench = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), benchMat);
     bench.rotation.x = -Math.PI / 2; bench.receiveShadow = true; root.add(bench);
     buildLab(g, root);
@@ -368,14 +379,21 @@ function buildObjects(root) {
     blade.rotation.y = side * 0.055;
     blade.position.set(0.012, side * 0.0016, side * 0.0016);
     forceps.add(blade);
-    // grip: three rings of knurl near the handle end
-    for (let k = 0; k < 3; k++) {
-      const kn = new THREE.Mesh(new THREE.TorusGeometry(0.0052, 0.0011, 8, 28), steel);
-      kn.rotation.y = Math.PI / 2; kn.position.set(-0.050 - k * 0.004, side * 0.0012, side * 0.0012);
+    // knurled grip on the shank, not on the ring
+    for (let k = 0; k < 4; k++) {
+      const kn = new THREE.Mesh(new THREE.TorusGeometry(0.0049, 0.0009, 8, 28), steel);
+      kn.rotation.y = Math.PI / 2; kn.position.set(-0.058 - k * 0.0042, side * 0.0017, side * 0.0092);
       kn.castShadow = true; forceps.add(kn);
     }
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0132, 0.0033, 18, 56), steel);
-    ring.position.set(-0.086, side * 0.0018, side * 0.0205); ring.rotation.y = Math.PI / 2; ring.rotation.x = 0.1 * side;
+    // shank from the grip to the handle ring
+    const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.0046, 0.0036, 0.030, 18), steel);
+    shank.rotation.z = Math.PI / 2; shank.position.set(-0.079, side * 0.0019, side * 0.0105);
+    shank.castShadow = true; forceps.add(shank);
+    // the handle ring: an oval loop lying in the instrument's own plane, angled like a real forceps handle
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0122, 0.0044, 16, 64), steel);
+    ring.scale.set(1.5, 1.0, 0.72);
+    ring.rotation.x = Math.PI / 2; ring.rotation.z = side * 0.17; ring.rotation.y = side * 0.06;
+    ring.position.set(-0.100, side * 0.0024, side * 0.0105);
     ring.castShadow = true; forceps.add(ring);
   }
   const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.011, 32), steel);
@@ -507,6 +525,7 @@ const SHOTS = {
   wide: { target: new THREE.Vector3(-0.004, 0.014, 0.020), az: -24, el: variant === 'art' ? 26 : 34, d: 0.52, fov: 32 },
   hero: { target: new THREE.Vector3(0.050, 0.028, -0.042), az: -30, el: 18, d: 0.235, fov: 30 },
   mid:  { target: new THREE.Vector3(0.020, 0.020, -0.005), az: -28, el: 24, d: 0.30, fov: 32 },
+  lab:  { target: new THREE.Vector3(0.006, 0.030, 0.004), az: -16, el: 24, d: 0.34, fov: 32 },
   photo:{ target: new THREE.Vector3(0.000, 0.012, 0.012), az: -8, el: 44, d: 0.44, fov: 34 }
 };
 const SH = Object.assign({}, SHOTS[SHOT] || SHOTS.wide);
@@ -530,7 +549,8 @@ if (Q.get('t') !== null && Q.get('t') !== undefined && Q.get('path') === '1') {
   }
 }
 const camera = new THREE.PerspectiveCamera(SH.fov, W / H, 0.005, 20);
-const target = SH.target;
+const TGV = (Q.get('tg') || '').split(',').map(Number);
+const target = (TGV.length === 3 && TGV.every(v => !Number.isNaN(v))) ? new THREE.Vector3(TGV[0], TGV[1], TGV[2]) : SH.target;
 const camPos = dirFrom(Number(Q.get('az') ?? SH.az), Number(Q.get('el') ?? SH.el)).multiplyScalar(Number(Q.get('d') ?? SH.d)).add(target);
 camera.position.copy(camPos);
 camera.lookAt(target);
@@ -542,7 +562,7 @@ if (variant === 'default') {
   scene.environment = buildEnv(SPEC, renderer);
   if (LIGHT_TRAVEL) scene.environmentRotation = new THREE.Euler(0, -0.55 * T, 0);
   // one analytic key for the cast shadow only; the light itself comes from the environment
-  const spot = new THREE.SpotLight(kelvin(SPEC.keyK), Number(Q.get('sp') ?? 6), 2.6, 0.60, 0.9, 2);
+  const spot = new THREE.SpotLight(kelvin(SPEC.keyK), Number(Q.get('sp') ?? (Q.get('kit') === 'lab' ? 0.5 : 6)), 2.6, 0.60, 0.9, 2);
   spot.position.copy(dirFrom(SPEC.keyAz, SPEC.keyEl).multiplyScalar(0.62));
   spot.target.position.copy(target);
   spot.castShadow = true;
@@ -551,7 +571,7 @@ if (variant === 'default') {
   spot.shadow.camera.near = 0.2; spot.shadow.camera.far = 2.0;
   scene.add(spot); scene.add(spot.target);
   if (variant === 'art') {
-    const kick = new THREE.SpotLight(kelvin(SPEC.rimK), Number(Q.get('ki') ?? 5), 3.0, 0.7, 1.0, 2);
+    const kick = new THREE.SpotLight(kelvin(SPEC.rimK), Number(Q.get('ki') ?? (Q.get('kit') === 'lab' ? 2.2 : 5)), 3.0, 0.7, 1.0, 2);
     kick.position.copy(dirFrom(SPEC.rimAz, SPEC.rimEl).multiplyScalar(0.75));
     kick.target.position.copy(target); scene.add(kick); scene.add(kick.target);
   }
