@@ -10,21 +10,63 @@ const variant = Q.get('v') || 'art';
 const isStill = Q.get('still') === '1';
 
 /* ---------- measured constants: every number here has a source in spec.md ---------- */
-const SPEC = {
+const BASE = {
   matched: {
     keyAz: -42, keyEl: 46, keyK: 5150, keyI: 1.00,
     fillAz: 75, fillEl: 18, fillK: 6800, fillStops: 2.1,
     rimAz: 168, rimEl: 52, rimK: 5600, rimStops: -0.3,
-    env: 1.0, exposure: 1.0, bg: 0xdfd8cb, dof: 0.0012, bgDim: 1.0
+    env: 1.0, exposure: 1.0, bg: 0xdfd8cb, dof: 0.0012
   },
   art: {
     keyAz: -50, keyEl: 52, keyK: 5600, keyI: 1.00,
     fillAz: 82, fillEl: 12, fillK: 7600, fillStops: 4.5,
     rimAz: 172, rimEl: 58, rimK: 5000, rimStops: -1.2,
-    env: 1.8, exposure: 0.92, bg: 0x07080a, dof: 0.0017, bgDim: 0.0
+    env: 1.8, exposure: 0.92, bg: 0x07080a, dof: 0.0017
   },
   default: { env: 0, exposure: 1.0, bg: 0x1a1a1a, dof: 0.0 }
-}[variant] || {};
+};
+
+/* Three environments, each built to an intent rather than to a default.
+   Same geometry, same camera: only this block changes the mood. */
+const ENVS = {
+  soft: {  // a soft studio: one huge key, a generous fill, a quiet rim
+    name: 'soft studio',
+    dome: ['#6f6a60', '#413d37', '#9c968a'], domeScale: 0.45,
+    boxes: [
+      { az: -35, el: 40, k: 5100, i: 40, w: 3.4, h: 2.6 },
+      { az: 70, el: 15, k: 6800, i: 40 / Math.pow(2, 2.1), w: 3.0, h: 2.2 },
+      { az: 168, el: 50, k: 5600, i: 40 * 1.23, w: 1.2, h: 2.8 },
+      { az: 186, el: 30, k: 6000, i: 12, w: 2.2, h: 1.4 }
+    ],
+    env: 1.0, exposure: 0.58, bg: 0xdfd8cb, dof: 0.0012
+  },
+  theatre: {  // a dark theatre: a small hard key, a hot warm rim, black air
+    name: 'dark theatre',
+    dome: ['#101216', '#070809', '#020303'], domeScale: 0.06,
+    boxes: [
+      { az: -62, el: 58, k: 4300, i: 60, w: 0.9, h: 0.7 },
+      { az: 80, el: 10, k: 8000, i: 60 / Math.pow(2, 5.0), w: 1.6, h: 1.2 },
+      { az: 176, el: 64, k: 4200, i: 60 * Math.pow(2, 1.6), w: 0.6, h: 3.2 },
+      { az: 186, el: 28, k: 6000, i: 4, w: 1.6, h: 1.0 }
+    ],
+    env: 1.6, exposure: 0.70, bg: 0x07080a, dof: 0.0017
+  },
+  daylight: {  // a window: one enormous soft source, a cool sky, a warm bounce
+    name: 'daylight window',
+    dome: ['#c8d4e2', '#9fb0c4', '#e6ecf2'], domeScale: 0.8,
+    boxes: [
+      { az: -15, el: 32, k: 7200, i: 34, w: 5.0, h: 3.6 },
+      { az: 95, el: 8, k: 5600, i: 34 / Math.pow(2, 1.4), w: 4.0, h: 2.6 },
+      { az: 170, el: 40, k: 7000, i: 34 / Math.pow(2, 0.2), w: 2.0, h: 2.4 },
+      { az: 186, el: 30, k: 6500, i: 14, w: 2.4, h: 1.6 }
+    ],
+    env: 0.9, exposure: 0.95, bg: 0xe8edf2, dof: 0.0012
+  }
+};
+const ENVKEY = Q.get('e');
+const SPEC = Object.assign({}, BASE[variant] || {}, ENVKEY ? ENVS[ENVKEY] : {});
+const T = Number(Q.get('t') ?? 0);            // 0..1 along the shot
+const LIGHT_TRAVEL = Q.get('move') !== '0';
 
 /* ---------- colour temperature -> linear RGB ---------- */
 function kelvin(k) {
@@ -43,34 +85,32 @@ const dirFrom = (az, el) => {
 /* ---------- studio environment: two softboxes in a graded box ---------- */
 function buildEnv(sp, renderer) {
   const envScene = new THREE.Scene();
-  const dim = sp.bgDim;
-  // graded backdrop sphere
-  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const c = document.createElement('canvas'); c.width = 8; c.height = 128;
   const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 64);
-  g.addColorStop(0.0, variant === 'matched' ? '#6f6a60' : '#1a1d21');
-  g.addColorStop(0.55, variant === 'matched' ? '#413d37' : '#0a0b0d');
-  g.addColorStop(1.0, variant === 'matched' ? '#9c968a' : '#040506');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  const d = sp.dome || (variant === 'matched' ? ['#6f6a60', '#413d37', '#9c968a'] : ['#1a1d21', '#0a0b0d', '#040506']);
+  g.addColorStop(0.0, d[0]); g.addColorStop(0.55, d[1]); g.addColorStop(1.0, d[2]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 8, 128);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const domeMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide });
-  domeMat.color.multiplyScalar(variant === 'art' ? 0.10 : 0.45);
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(12, 32, 24), domeMat);
-  envScene.add(sphere);
+  domeMat.color.multiplyScalar(sp.domeScale ?? (variant === 'art' ? 0.10 : 0.45));
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(12, 32, 24), domeMat));
 
-  const softbox = (az, el, k, intensity, w, h, dist) => {
+  const softbox = (az, el, k, intensity, w, h, dist = 6) => {
     const m = new THREE.MeshBasicMaterial({ color: kelvin(k).multiplyScalar(intensity), side: THREE.DoubleSide });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
     p.position.copy(dirFrom(az, el).multiplyScalar(dist));
     p.lookAt(0, 0, 0);
     envScene.add(p);
   };
-  softbox(sp.keyAz, sp.keyEl, sp.keyK, 40.0 * sp.keyI, 2.2, 1.5, 6);
-  softbox(sp.fillAz, sp.fillEl, sp.fillK, 40.0 / Math.pow(2, sp.fillStops), 2.6, 1.8, 6);
-  softbox(sp.rimAz, sp.rimEl, sp.rimK, 40.0 / Math.pow(2, sp.rimStops), 0.9, 2.6, 6);
-  // a low card in front of the set: this is what the mirror reflects, so it reads as glass, not a hole
-  // the card the mirror actually reflects: it has to sit behind the camera
-  softbox(186, 30, 6000, variant === 'art' ? 7.0 : 12.0, 2.2, 1.4, 5);
+  if (sp.boxes) {
+    for (const b of sp.boxes) softbox(b.az, b.el, b.k, b.i, b.w, b.h, b.dist || 6);
+  } else {
+    softbox(sp.keyAz, sp.keyEl, sp.keyK, 40.0 * sp.keyI, 2.2, 1.5, 6);
+    softbox(sp.fillAz, sp.fillEl, sp.fillK, 40.0 / Math.pow(2, sp.fillStops), 2.6, 1.8, 6);
+    softbox(sp.rimAz, sp.rimEl, sp.rimK, 40.0 / Math.pow(2, sp.rimStops), 0.9, 2.6, 6);
+    softbox(186, 30, 6000, variant === 'art' ? 7.0 : 12.0, 2.2, 1.4, 5);
+  }
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
@@ -119,6 +159,49 @@ function addTube(parent, pts, radius, mat, tubular = 96, flatten = 1) {
   const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
 
+
+
+/* ---------- a real blade: extruded profile, bevelled edges, a bend ---------- */
+function makeBlade(len, w0, w1, thick, mat, bend = 0.010) {
+  const sh = new THREE.Shape();
+  const half0 = w0 / 2, half1 = w1 / 2;
+  sh.moveTo(0, -half0);
+  sh.lineTo(len * 0.62, -half1 * 1.02);
+  sh.quadraticCurveTo(len * 0.92, -half1 * 0.9, len, 0);
+  sh.quadraticCurveTo(len * 0.92, half1 * 0.9, len * 0.62, half1 * 1.02);
+  sh.lineTo(0, half0);
+  sh.quadraticCurveTo(-half0 * 0.55, 0, 0, -half0);
+  const geo = new THREE.ExtrudeGeometry(sh, {
+    depth: thick, bevelEnabled: true, bevelThickness: thick * 0.35,
+    bevelSize: thick * 0.4, bevelSegments: 2, curveSegments: 18
+  });
+  geo.center();
+  // bend the blade: a shallow arc, plus a slight twist toward the tip
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const u = (x / len) + 0.5;
+    p.setY(i, y + bend * (u * u) - bend * 0.25);
+    p.setZ(i, z + 0.0016 * Math.sin(u * Math.PI) * (y > 0 ? 1 : -1));
+  }
+  p.needsUpdate = true; geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+function makerStamp(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 512, 96);
+  x.fillStyle = 'rgba(255,255,255,0.55)';
+  x.font = '600 34px system-ui, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, 256, 50);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 /* ---------- contact shadow: the thing that makes objects sit on a surface ---------- */
 let CONTACT_TEX = null;
@@ -173,23 +256,34 @@ function buildObjects(root) {
     m.castShadow = true; g.add(m);
   }
 
-  // forceps resting across the dish rim
+  // forceps: two bevelled blades, a hinge screw, a knurled grip, a maker's stamp
   const forceps = new THREE.Group();
   for (const side of [-1, 1]) {
-    addTube(forceps, [
-      [-0.082, 0.000, side * 0.019], [-0.044, 0.003, side * 0.015], [-0.004, 0.007, side * 0.007],
-      [0.030, 0.008, side * 0.001], [0.061, 0.005, side * -0.002], [0.084, 0.000, side * -0.004]
-    ], 0.0034, steel, 96, 0.62);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0132, 0.0033, 16, 48), steel);
-    ring.position.set(-0.096, 0.0016, side * 0.021); ring.rotation.y = Math.PI / 2; ring.rotation.x = 0.1 * side;
+    const blade = makeBlade(0.150, 0.0092, 0.0030, 0.0022, steel, 0.008);
+    blade.rotation.y = side * 0.055;
+    blade.position.set(0.012, side * 0.0016, side * 0.0016);
+    forceps.add(blade);
+    // grip: three rings of knurl near the handle end
+    for (let k = 0; k < 3; k++) {
+      const kn = new THREE.Mesh(new THREE.TorusGeometry(0.0052, 0.0011, 8, 28), steel);
+      kn.rotation.y = Math.PI / 2; kn.position.set(-0.050 - k * 0.004, side * 0.0012, side * 0.0012);
+      kn.castShadow = true; forceps.add(kn);
+    }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0132, 0.0033, 18, 56), steel);
+    ring.position.set(-0.086, side * 0.0018, side * 0.0205); ring.rotation.y = Math.PI / 2; ring.rotation.x = 0.1 * side;
     ring.castShadow = true; forceps.add(ring);
   }
-  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.013, 28), steel);
-  hinge.rotation.z = Math.PI / 2; hinge.position.set(-0.004, 0.008, 0); hinge.castShadow = true; forceps.add(hinge);
-  for (const zz of [-0.0068, 0.0068]) {
-    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.0012, 20), steel);
-    screw.rotation.z = Math.PI / 2; screw.position.set(-0.004, 0.008, zz); forceps.add(screw);
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.011, 32), steel);
+  hinge.rotation.z = Math.PI / 2; hinge.position.set(-0.004, 0, 0); hinge.castShadow = true; forceps.add(hinge);
+  for (const zz of [-0.0058, 0.0058]) {
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.0014, 24), steel);
+    screw.rotation.z = Math.PI / 2; screw.position.set(-0.004, 0, zz); forceps.add(screw);
   }
+  // the maker's stamp, engraved on the blade near the hinge
+  const stamp = new THREE.Mesh(new THREE.PlaneGeometry(0.020, 0.0038),
+    new THREE.MeshBasicMaterial({ map: makerStamp('MENNA · STAINLESS'), transparent: true, opacity: 0.5, depthWrite: false }));
+  stamp.position.set(0.030, 0.0058, 0.0012); stamp.rotation.x = -Math.PI / 2; stamp.rotation.z = 0.02;
+  forceps.add(stamp);
   forceps.position.set(0.012, 0.0225, 0.014); forceps.rotation.y = 0.38; forceps.rotation.z = -0.02;
   g.add(forceps);
   contact(root, -0.075, 0.028, 0.030, 0.022, 0.7, 0.4);
@@ -275,11 +369,13 @@ const scene = new THREE.Scene();
   const bc = document.createElement('canvas'); bc.width = 8; bc.height = 256;
   const bx = bc.getContext('2d');
   const grd = bx.createLinearGradient(0, 0, 0, 256);
-  if (variant === 'matched') { grd.addColorStop(0, '#c9c2b4'); grd.addColorStop(0.62, '#efeade'); grd.addColorStop(1, '#fbf8f2'); }
+  if (ENVKEY && SPEC.dome) { grd.addColorStop(0, SPEC.dome[0]); grd.addColorStop(0.62, SPEC.dome[1]); grd.addColorStop(1, SPEC.dome[2]); }
+  else if (variant === 'matched') { grd.addColorStop(0, '#c9c2b4'); grd.addColorStop(0.62, '#efeade'); grd.addColorStop(1, '#fbf8f2'); }
   else if (variant === 'art') { grd.addColorStop(0, '#0a0b0d'); grd.addColorStop(0.7, '#101215'); grd.addColorStop(1, '#050607'); }
   else { grd.addColorStop(0, '#1a1a1a'); grd.addColorStop(1, '#141414'); }
   bx.fillStyle = grd; bx.fillRect(0, 0, 8, 256);
   const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
+  if (SPEC.bg !== undefined && ENVKEY) { /* environment presets carry their own bg */ }
   scene.background = bt;
 }
 
@@ -291,6 +387,14 @@ const SHOTS = {
   photo:{ target: new THREE.Vector3(0.000, 0.012, 0.012), az: -8, el: 44, d: 0.44, fov: 34 }
 };
 const SH = Object.assign({}, SHOTS[SHOT] || SHOTS.wide);
+if (Q.get('t') !== null && Q.get('t') !== undefined && Q.get('path') === '1') {
+  // the shot: dolly in, drift across, settle at the end (the same three mechanisms as the 2D pages)
+  const ease = (x) => x < 0.8 ? x : 0.8 + (1 - Math.pow(1 - (x - 0.8) / 0.2, 2)) * 0.2;
+  const tt = ease(Math.min(1, Math.max(0, T)));
+  SH.az = -34 + 24 * tt; SH.el = 34 - 14 * tt; SH.d = 0.60 - 0.20 * tt;
+  SH.target = new THREE.Vector3(-0.020 + 0.050 * tt, 0.016 + 0.006 * tt, 0.020 - 0.010 * tt);
+  SH.fov = 32 + 3 * tt;
+}
 // portrait screens: fit the whole still life across the width, not the height
 {
   const aspect = W / H;
@@ -313,6 +417,7 @@ if (variant === 'default') {
   const d = new THREE.DirectionalLight(0xffffff, 1.0); d.position.set(0.5, 1, 0.6); scene.add(d);
 } else {
   scene.environment = buildEnv(SPEC, renderer);
+  if (LIGHT_TRAVEL) scene.environmentRotation = new THREE.Euler(0, -0.55 * T, 0);
   // one analytic key for the cast shadow only; the light itself comes from the environment
   const spot = new THREE.SpotLight(kelvin(SPEC.keyK), Number(Q.get('sp') ?? 6), 2.6, 0.60, 0.9, 2);
   spot.position.copy(dirFrom(SPEC.keyAz, SPEC.keyEl).multiplyScalar(0.62));
