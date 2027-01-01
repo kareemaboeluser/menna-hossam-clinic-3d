@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}#out{color:#0f0;font:12px monospace;position:fixed;z-index:9}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+</head><body><div id="out"></div>
+<script type="module">
+import './scene.js';
+setTimeout(()=>{
+  const s=window.__scene; const c=s.camera;
+  const box=new (Object.getPrototypeOf(s.scene).constructor.name?window.THREE?.Box3||function(){}:function(){})();
+  document.getElementById('out').textContent = JSON.stringify({
+    pos:c.position.toArray().map(v=>+v.toFixed(3)), fov:c.fov, aspect:+c.aspect.toFixed(3),
+    shot:+s.shot.at(0.55).d.toFixed(3)
+  });
+  document.title='OK';
+},2000);
+</script></body></html>

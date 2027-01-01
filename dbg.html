@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#err{position:fixed;top:0;left:0;color:#0f0;font:12px monospace;background:#000;z-index:9;white-space:pre-wrap;max-width:100%}</style>
+<script>window.__errs=[];window.addEventListener('error',e=>{window.__errs.push('ERR '+(e.message||'')+' @ '+(e.filename||'')+':'+(e.lineno||''));});window.addEventListener('unhandledrejection',e=>{window.__errs.push('REJ '+e.reason);});
+const oe=console.error;console.error=function(...a){window.__errs.push('CE '+a.join(' '));oe.apply(console,a);};</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+</head><body><div id="err"></div>
+<script type="module">import './scene.js';
+setTimeout(()=>{document.getElementById('err').textContent=(window.__errs||[]).join('\n');document.title='ERR:'+(window.__errs||[]).length;},1500);
+</script></body></html>
