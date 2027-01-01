@@ -21,7 +21,7 @@ const BASE = {
     keyAz: -22, keyEl: 50, keyK: 5150, keyI: 1.25,
     fillAz: 64, fillEl: 14, fillK: 6800, fillStops: 1.8,
     rimAz: 168, rimEl: 52, rimK: 5600, rimStops: -0.3,
-    env: 2.5, exposure: 1.0, bg: 0xdfd8cb, dof: 0.0012
+    env: 2.5, exposure: 1.0, bg: 0x8d887e, dof: 0.0012
   },
   art: {
     keyAz: -50, keyEl: 52, keyK: 5600, keyI: 1.00,
@@ -86,7 +86,7 @@ const ENVS = {
     env: 1.0, exposure: 0.90, bg: 0x0b0f12, dof: 0.0007
   }
 };
-const ENVKEY = Q.get('e') || (variant === 'art' && !isStill ? 'theatre' : null);
+const ENVKEY = Q.get('e') || null;   // the page and the strip now use the same environment: the shot opens where the strip's first frame is
 
 const SPEC = Object.assign({}, BASE[variant] || {}, ENVKEY ? ENVS[ENVKEY] : {});
 const keyOf = (sp) => sp.boxes && sp.boxes[0]
@@ -121,7 +121,7 @@ const scene = new THREE.Scene();
   const bx = bc.getContext('2d');
   const grd = bx.createLinearGradient(0, 0, 0, 256);
   if (ENVKEY && SPEC.dome) { grd.addColorStop(0, SPEC.dome[0]); grd.addColorStop(0.62, SPEC.dome[1]); grd.addColorStop(1, SPEC.dome[2]); }
-  else if (variant === 'matched') { grd.addColorStop(0, '#c9c2b4'); grd.addColorStop(0.62, '#efeade'); grd.addColorStop(1, '#fbf8f2'); }
+  else if (variant === 'matched') { grd.addColorStop(0, '#4a463f'); grd.addColorStop(0.62, '#6e695f'); grd.addColorStop(1, '#8a8479'); }
   else if (variant === 'art') { grd.addColorStop(0, '#0a0b0d'); grd.addColorStop(0.7, '#101215'); grd.addColorStop(1, '#050607'); }
   else { grd.addColorStop(0, '#1a1a1a'); grd.addColorStop(1, '#141414'); }
   bx.fillStyle = grd; bx.fillRect(0, 0, 8, 256);
@@ -171,6 +171,12 @@ if (variant === 'default') {
     kick.position.copy(dirFrom(rim.az, rim.el).multiplyScalar(0.75));
     scene.add(kick); scene.add(kick.target);
     scene.userData.kick = kick;
+  }
+  if (variant === 'matched') {
+    const steelKick = new THREE.SpotLight(0xffffff, Number(Q.get('sl') ?? 3.2), 1.3, 0.55, 0.9, 2);
+    steelKick.position.set(0.16, 0.24, 0.20);
+    steelKick.target.position.set(0.0, 0.015, 0.0);
+    scene.add(steelKick); scene.add(steelKick.target);
   }
   scene.userData.spot = spot;
 }
@@ -238,7 +244,7 @@ if (wantRoom) {
 } else {
   const tableMat = variant === 'art'
     ? new THREE.MeshPhysicalMaterial({ color: 0x14161a, metalness: 0.0, roughness: 0.42, envMapIntensity: 1.0 })
-    : new THREE.MeshPhysicalMaterial({ color: 0xd6d0c3, metalness: 0, roughness: 0.82, envMapIntensity: 1.0 });
+    : new THREE.MeshPhysicalMaterial({ color: 0x736d63, metalness: 0, roughness: 0.86, envMapIntensity: 1.0 });
   const table = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), tableMat);
   table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
 }
