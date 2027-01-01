@@ -55,23 +55,23 @@ const ENVS = {
     name: 'daylight window',
     dome: ['#c8d4e2', '#9fb0c4', '#e6ecf2'], domeScale: 0.8,
     boxes: [
-      { az: -15, el: 32, k: 7200, i: 34, w: 5.0, h: 3.6 },
-      { az: 95, el: 8, k: 5600, i: 34 / Math.pow(2, 1.4), w: 4.0, h: 2.6 },
+      { az: -15, el: 32, k: 7200, i: 30, w: 5.0, h: 3.6 },
+      { az: 95, el: 8, k: 5600, i: 30 / Math.pow(2, 0.9), w: 4.0, h: 2.6 },
       { az: 170, el: 40, k: 7000, i: 34 / Math.pow(2, 0.2), w: 2.0, h: 2.4 },
       { az: 186, el: 30, k: 6500, i: 14, w: 2.4, h: 1.6 }
     ],
-    env: 0.9, exposure: 0.95, bg: 0xe8edf2, dof: 0.0012
+    env: 1.0, exposure: 0.86, bg: 0xe8edf2, dof: 0.0012
   }  ,
-  clinic: {  // a lab bench: a grid of cold ceiling panels, even and shadowless
-    name: 'clinical ceiling',
-    dome: ['#d8dee4', '#c2cad2', '#eef2f5'], domeScale: 0.55,
+  clinic: {  // a lab at night: one cold ceiling grid, one hard cool rim, black air
+    name: 'lab night',
+    dome: ['#1c2228', '#0d1114', '#050708'], domeScale: 0.14,
     boxes: [
-      { az: -8, el: 78, k: 4100, i: 30, w: 3.0, h: 3.0 },
-      { az: 22, el: 74, k: 4100, i: 30, w: 2.4, h: 2.4 },
-      { az: -40, el: 72, k: 4200, i: 30, w: 2.4, h: 2.4 },
-      { az: 150, el: 18, k: 5000, i: 30 / Math.pow(2, 2.6), w: 3.0, h: 2.0 }
+      { az: -104, el: 74, k: 4100, i: 14, w: 1.3, h: 1.3 },
+      { az: 10, el: 74, k: 4100, i: 5, w: 1.1, h: 1.1 },
+      { az: 166, el: 20, k: 9000, i: 36, w: 0.45, h: 2.8 },
+      { az: 84, el: 12, k: 5200, i: 3.2, w: 2.4, h: 1.2 }
     ],
-    env: 1.15, exposure: 0.80, bg: 0xe9edf1, dof: 0.0011
+    env: 1.0, exposure: 0.80, bg: 0x0b0f12, dof: 0.0013
   }
 };
 const ENVKEY = Q.get('e');
@@ -239,15 +239,17 @@ function contact(root, x, z, rx, rz, opacity = 0.8, rot = 0) {
 
 // ---------- second clinic: a sample rack instead of a dental tray ----------
 function buildLab(g, root) {
-  const steel = new THREE.MeshPhysicalMaterial({ color: 0x9aa1a8, metalness: 1.0, roughness: 0.34,
-    roughnessMap: ROUGH, envMapIntensity: 1.25 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xcfe3ea, metalness: 0, roughness: 0.08,
-    transmission: 0.28, thickness: 0.004, ior: 1.5, transparent: true, opacity: 0.72,
-    side: THREE.DoubleSide, envMapIntensity: 1.4, clearcoat: 1, clearcoatRoughness: 0.04 });
-  const amber = new THREE.MeshPhysicalMaterial({ color: 0x6d1a0e, metalness: 0, roughness: 0.18,
-    transmission: 0.0, ior: 1.36, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.3 });
-  const serum = new THREE.MeshPhysicalMaterial({ color: 0xb8a12a, metalness: 0, roughness: 0.22,
-    transmission: 0.0, ior: 1.36, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.3 });
+  const steel = new THREE.MeshPhysicalMaterial({ color: 0x8b857b, metalness: 1.0, roughness: 0.50,
+    envMapIntensity: 1.2 });
+  // glass by alpha, not by transmission: the transmission pass samples the room behind the
+  // tube and swallows whatever sits inside it, so the contents vanish. Alpha keeps them.
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x8fb2c0, metalness: 0, roughness: 0.045,
+    transparent: true, opacity: 0.12, side: THREE.DoubleSide, envMapIntensity: 1.35,
+    clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.52 });
+  const amber = new THREE.MeshPhysicalMaterial({ color: 0x4a0a04, metalness: 0, roughness: 0.5,
+    transmission: 0.0, ior: 1.36, clearcoat: 0.1, clearcoatRoughness: 0.3, envMapIntensity: 0.5 });
+  const serum = new THREE.MeshPhysicalMaterial({ color: 0x8a6a12, metalness: 0, roughness: 0.48,
+    transmission: 0.0, ior: 1.36, clearcoat: 0.1, clearcoatRoughness: 0.3, envMapIntensity: 0.5 });
 
   const bench = new THREE.MeshPhysicalMaterial({ color: 0xe4e6e8, metalness: 0.0, roughness: 0.55,
     roughnessMap: ROUGH, envMapIntensity: 1.0 });
@@ -256,8 +258,19 @@ function buildLab(g, root) {
   const rack = new THREE.Group();
   const base = new THREE.Mesh(new THREE.BoxGeometry(0.126, 0.0055, 0.058), steel);
   base.position.y = 0.0028; base.castShadow = true; base.receiveShadow = true; rack.add(base);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(0.126, 0.0035, 0.058), steel);
-  top.position.y = 0.030; top.castShadow = true; rack.add(top);
+  // the top plate has real holes: the tubes pass through them, and light does too
+  const plateShape = new THREE.Shape();
+  plateShape.moveTo(-0.063, -0.029); plateShape.lineTo(0.063, -0.029);
+  plateShape.lineTo(0.063, 0.029); plateShape.lineTo(-0.063, 0.029); plateShape.closePath();
+  for (let i = 0; i < 8; i++) {
+    const hx = -0.048 + i * 0.0137, hz = (i % 2 ? 0.0135 : -0.0135);
+    const hole = new THREE.Path();
+    hole.absarc(hx, hz, 0.0050, 0, Math.PI * 2, true);
+    plateShape.holes.push(hole);
+  }
+  const plateGeo = new THREE.ExtrudeGeometry(plateShape, { depth: 0.0035, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 2, curveSegments: 24 });
+  const top = new THREE.Mesh(plateGeo, steel);
+  top.rotation.x = -Math.PI / 2; top.position.y = 0.0295; top.castShadow = true; top.receiveShadow = true; rack.add(top);
   for (const sx of [-0.057, 0.057]) for (const sz of [-0.0235, 0.0235]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0021, 0.0021, 0.0305, 16), steel);
     post.position.set(sx, 0.0165, sz); post.castShadow = true; rack.add(post);
@@ -270,13 +283,14 @@ function buildLab(g, root) {
   for (let i = 0; i < 8; i++) {
     const x = -0.048 + i * 0.0137, z = (i % 2 ? 0.0135 : -0.0135);
     const t = new THREE.Group();
-    const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.0044, 0.0044, 0.078, 28), glass);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.0044, 0.0044, 0.078, 28),
+      Q.get('dbg') === 'liquid' ? new THREE.MeshBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0.15 }) : glass);
     wall.position.y = 0.039; t.add(wall);
-    const lvl = 0.030 + ((i * 37) % 5) * 0.0072;
+    const lvl = 0.056 + ((i * 37) % 4) * 0.0042;
     const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, lvl, 26), i % 3 === 1 ? serum : amber);
     liq.position.y = 0.0022 + lvl / 2; t.add(liq);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0046, 0.0046, 0.0055, 24),
-      new THREE.MeshPhysicalMaterial({ color: i % 3 === 1 ? 0x2f6f5e : 0xb9b3a6, roughness: 0.5, metalness: 0 }));
+      new THREE.MeshPhysicalMaterial({ color: i % 3 === 1 ? 0x2f6f5e : (i % 3 === 2 ? 0xb4451f : 0xb9b3a6), roughness: 0.55, metalness: 0 }));
     cap.position.y = 0.0785; t.add(cap);
     t.position.set(x, 0, z);
     t.rotation.z = (i % 2 ? 0.012 : -0.008);
@@ -308,8 +322,8 @@ function buildObjects(root) {
 
   // second clinic: a different room and a different instrument on the same spec
   if (Q.get('kit') === 'lab') {
-    const benchMat = new THREE.MeshPhysicalMaterial({ color: 0xb9bec2, metalness: 0.0, roughness: 0.62,
-      roughnessMap: ROUGH, envMapIntensity: 1.0 });
+    const benchMat = new THREE.MeshPhysicalMaterial({ color: 0x151a1d, metalness: 0.0, roughness: 0.66,
+      roughnessMap: ROUGH, envMapIntensity: 1.1 });
     const bench = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), benchMat);
     bench.rotation.x = -Math.PI / 2; bench.receiveShadow = true; root.add(bench);
     buildLab(g, root);
@@ -329,7 +343,11 @@ function buildObjects(root) {
     new THREE.Vector2(0.072, 0.021), new THREE.Vector2(0.0675, 0.0225), new THREE.Vector2(0.0655, 0.004),
     new THREE.Vector2(0.058, 0.003)
   ];
-  const dish = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), glass);
+  const dishGlass = new THREE.MeshPhysicalMaterial({ color: 0xd3e6ec, metalness: 0, roughness: 0.05,
+    transparent: true, opacity: 0.26, side: THREE.DoubleSide, envMapIntensity: 1.8, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.52 });
+  const dish = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), dishGlass);
+  const foot = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.0032, 12, 64), dishGlass);
+  foot.rotation.x = Math.PI / 2; foot.position.set(0.010, -0.0022, 0.012); g.add(foot);
   dish.position.set(0.010, 0.0, 0.012); dish.castShadow = true; dish.receiveShadow = true; g.add(dish);
   contact(root, 0.010, 0.012, 0.082, 0.082, 0.55);
 
@@ -426,8 +444,26 @@ function buildObjects(root) {
   contact(root, -0.122, 0.026, 0.062, 0.062, 0.7);
 
   // blue tray with a few files, resting on the surface
-  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.010, 0.055), blue);
-  tray.position.set(0.098, 0.005, 0.078); tray.rotation.y = -0.25; tray.castShadow = true; tray.receiveShadow = true; g.add(tray);
+  const trayShape = new THREE.Shape();
+  const rw = 0.0425, rh = 0.0275, rr = 0.006;
+  trayShape.moveTo(-rw + rr, -rh);
+  trayShape.lineTo(rw - rr, -rh); trayShape.quadraticCurveTo(rw, -rh, rw, -rh + rr);
+  trayShape.lineTo(rw, rh - rr); trayShape.quadraticCurveTo(rw, rh, rw - rr, rh);
+  trayShape.lineTo(-rw + rr, rh); trayShape.quadraticCurveTo(-rw, rh, -rw, rh - rr);
+  trayShape.lineTo(-rw, -rh + rr); trayShape.quadraticCurveTo(-rw, -rh, -rw + rr, -rh);
+  const cav = new THREE.Path();
+  const iw = 0.0375, ih = 0.0225, ir = 0.005;
+  cav.moveTo(-iw + ir, -ih);
+  cav.lineTo(iw - ir, -ih); cav.quadraticCurveTo(iw, -ih, iw, -ih + ir);
+  cav.lineTo(iw, ih - ir); cav.quadraticCurveTo(iw, ih, iw - ir, ih);
+  cav.lineTo(-iw + ir, ih); cav.quadraticCurveTo(-iw, ih, -iw, ih - ir);
+  cav.lineTo(-iw, -ih + ir); cav.quadraticCurveTo(-iw, -ih, -iw + ir, -ih);
+  trayShape.holes.push(cav);
+  const tray = new THREE.Mesh(new THREE.ExtrudeGeometry(trayShape, { depth: 0.0075, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 3, curveSegments: 18 }), blue);
+  tray.rotation.x = -Math.PI / 2;
+  tray.position.set(0.098, 0.0075, 0.078); tray.rotation.z = 0.25; tray.castShadow = true; tray.receiveShadow = true; g.add(tray);
+  const trayFloor = new THREE.Mesh(new THREE.ExtrudeGeometry((() => { const f = new THREE.Shape(); f.moveTo(-0.0355, -0.0205); f.lineTo(0.0355, -0.0205); f.lineTo(0.0355, 0.0205); f.lineTo(-0.0355, 0.0205); f.closePath(); return f; })(), { depth: 0.0012, bevelEnabled: false }), blue);
+  trayFloor.rotation.x = -Math.PI / 2; trayFloor.position.set(0.098, 0.0018, 0.078); trayFloor.rotation.z = 0.25; trayFloor.receiveShadow = true; g.add(trayFloor);
   contact(root, 0.098, 0.078, 0.055, 0.042, 0.6, -0.25);
   for (let i = 0; i < 8; i++) {
     const m = new THREE.Mesh(fileGeo, i % 2 ? gold : steel);
