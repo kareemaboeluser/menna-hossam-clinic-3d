@@ -68,6 +68,9 @@ function buildEnv(sp, renderer) {
   softbox(sp.keyAz, sp.keyEl, sp.keyK, 40.0 * sp.keyI, 2.2, 1.5, 6);
   softbox(sp.fillAz, sp.fillEl, sp.fillK, 40.0 / Math.pow(2, sp.fillStops), 2.6, 1.8, 6);
   softbox(sp.rimAz, sp.rimEl, sp.rimK, 40.0 / Math.pow(2, sp.rimStops), 0.9, 2.6, 6);
+  // a low card in front of the set: this is what the mirror reflects, so it reads as glass, not a hole
+  // the card the mirror actually reflects: it has to sit behind the camera
+  softbox(186, 30, 6000, variant === 'art' ? 7.0 : 12.0, 2.2, 1.4, 5);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
@@ -110,93 +113,132 @@ function addTube(parent, pts, radius, mat, tubular = 96) {
   const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
 
+
+/* ---------- contact shadow: the thing that makes objects sit on a surface ---------- */
+let CONTACT_TEX = null;
+function contactTexture() {
+  if (CONTACT_TEX) return CONTACT_TEX;
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(128, 128, 4, 128, 128, 126);
+  g.addColorStop(0, 'rgba(0,0,0,0.85)');
+  g.addColorStop(0.45, 'rgba(0,0,0,0.42)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  CONTACT_TEX = new THREE.CanvasTexture(c);
+  return CONTACT_TEX;
+}
+function contact(root, x, z, rx, rz, opacity = 0.8, rot = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(rx * 2, rz * 2),
+    new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, opacity, depthWrite: false, blending: THREE.NormalBlending, color: 0x000000 }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = rot;
+  m.position.set(x, 0.0006, z); m.renderOrder = 2; root.add(m);
+  return m;
+}
+
 function buildObjects(root) {
   const g = new THREE.Group(); root.add(g);
   const steel = MAT.steel(), mirrorM = MAT.mirror(), brass = MAT.brass(), glass = MAT.glass(), paper = MAT.paper(), blue = MAT.blue(), gold = MAT.gold();
 
-  // table
+  // the surface: paper for the matched study, dark stone for the art direction
   const tableMat = variant === 'art'
-    ? new THREE.MeshPhysicalMaterial({ color: 0x16181a, metalness: 0.0, roughness: 0.55, envMapIntensity: 1.0 })
-    : paper;
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), tableMat);
+    ? new THREE.MeshPhysicalMaterial({ color: 0x14161a, metalness: 0.0, roughness: 0.42, roughnessMap: ROUGH, envMapIntensity: 1.0 })
+    : new THREE.MeshPhysicalMaterial({ color: 0xd6d0c3, metalness: 0, roughness: 0.82, roughnessMap: ROUGH, envMapIntensity: 1.0 });
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), tableMat);
   table.rotation.x = -Math.PI / 2; table.receiveShadow = true; root.add(table);
 
-  // glass dish: lathe profile, open top
-  const pts = [];
-  pts.push(new THREE.Vector2(0.0, 0.0));
-  pts.push(new THREE.Vector2(0.062, 0.0));
-  pts.push(new THREE.Vector2(0.070, 0.002));
-  pts.push(new THREE.Vector2(0.072, 0.022));
-  pts.push(new THREE.Vector2(0.068, 0.023));
-  pts.push(new THREE.Vector2(0.066, 0.004));
-  pts.push(new THREE.Vector2(0.058, 0.003));
+  // glass dish: lathe profile, open top, sitting on the surface
+  const pts = [
+    new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.062, 0.0), new THREE.Vector2(0.070, 0.002),
+    new THREE.Vector2(0.072, 0.021), new THREE.Vector2(0.0675, 0.0225), new THREE.Vector2(0.0655, 0.004),
+    new THREE.Vector2(0.058, 0.003)
+  ];
   const dish = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), glass);
   dish.position.set(0.010, 0.0, 0.012); dish.castShadow = true; dish.receiveShadow = true; g.add(dish);
+  contact(root, 0.010, 0.012, 0.082, 0.082, 0.55);
 
-  // endodontic files inside the dish
+  // endodontic files lying in the dish
   const fileGeo = new THREE.CylinderGeometry(0.0009, 0.0009, 0.030, 6);
   for (let i = 0; i < 22; i++) {
     const m = new THREE.Mesh(fileGeo, i % 3 ? steel : gold);
     const a = (i / 22) * Math.PI * 2 + 0.4, r = 0.012 + Math.random() * 0.035;
-    m.position.set(0.010 + Math.cos(a) * r, 0.004 + Math.random() * 0.004, 0.012 + Math.sin(a) * r);
+    m.position.set(0.010 + Math.cos(a) * r, 0.0035 + Math.random() * 0.003, 0.012 + Math.sin(a) * r);
     m.rotation.set(Math.PI / 2 + (Math.random() - 0.5) * 0.5, Math.random() * Math.PI, Math.random() * 0.7);
     m.castShadow = true; g.add(m);
   }
 
-  // forceps: two arms + rings + hinge, lying across the dish
+  // forceps resting across the dish rim
   const forceps = new THREE.Group();
   for (const side of [-1, 1]) {
     addTube(forceps, [
-      [-0.085, 0.0, side * 0.020], [-0.045, 0.004, side * 0.016], [-0.005, 0.010, side * 0.008],
-      [0.030, 0.012, side * 0.001], [0.062, 0.010, side * -0.002], [0.085, 0.006, side * -0.004]
-    ], 0.0026, steel);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0030, 16, 48), steel);
-    ring.position.set(-0.098, 0.0, side * 0.022); ring.rotation.y = Math.PI / 2; ring.rotation.x = 0.12 * side;
+      [-0.082, 0.000, side * 0.019], [-0.044, 0.003, side * 0.015], [-0.004, 0.007, side * 0.007],
+      [0.030, 0.008, side * 0.001], [0.061, 0.005, side * -0.002], [0.084, 0.000, side * -0.004]
+    ], 0.0032, steel);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0132, 0.0033, 16, 48), steel);
+    ring.position.set(-0.096, 0.0016, side * 0.021); ring.rotation.y = Math.PI / 2; ring.rotation.x = 0.1 * side;
     ring.castShadow = true; forceps.add(ring);
   }
-  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.012, 24), steel);
-  hinge.rotation.z = Math.PI / 2; hinge.position.set(-0.005, 0.011, 0); hinge.castShadow = true; forceps.add(hinge);
-  forceps.position.set(0.012, 0.020, 0.014); forceps.rotation.y = 0.38; forceps.rotation.z = -0.06;
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.013, 24), steel);
+  hinge.rotation.z = Math.PI / 2; hinge.position.set(-0.004, 0.008, 0); hinge.castShadow = true; forceps.add(hinge);
+  forceps.position.set(0.012, 0.0225, 0.014); forceps.rotation.y = 0.38; forceps.rotation.z = -0.02;
   g.add(forceps);
+  contact(root, -0.075, 0.028, 0.030, 0.022, 0.7, 0.4);
 
-  // dental mirror: handle + bezel + mirror face, leaning
+  // dental mirror: handle on the surface, head leaning on the dish rim, face to camera
   const mirror = new THREE.Group();
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0026, 0.115, 24), steel);
-  handle.rotation.z = Math.PI / 2; handle.position.x = -0.045; handle.castShadow = true; mirror.add(handle);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.030, 16), steel);
-  neck.rotation.z = Math.PI / 2.6; neck.position.set(0.012, 0.006, 0); neck.castShadow = true; mirror.add(neck);
-  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.004, 64), steel);
-  bezel.rotation.x = Math.PI / 2; bezel.position.set(0.030, 0.014, 0); bezel.castShadow = true; mirror.add(bezel);
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.0165, 64), mirrorM);
-  face.position.set(0.030, 0.014, 0.0022); mirror.add(face);
-  mirror.position.set(0.058, 0.030, -0.048); mirror.rotation.set(-0.62, -0.42, 0.10);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0040, 0.0028, 0.118, 24), steel);
+  handle.rotation.z = Math.PI / 2; handle.position.x = -0.046; handle.castShadow = true; mirror.add(handle);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.0019, 0.0019, 0.032, 16), steel);
+  neck.rotation.z = Math.PI / 2.4; neck.position.set(0.013, 0.007, 0); neck.castShadow = true; mirror.add(neck);
+  const head = new THREE.Group(); head.position.set(0.031, 0.015, 0); mirror.add(head);
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.0195, 0.0195, 0.0042, 64), steel);
+  bezel.rotation.x = Math.PI / 2; bezel.castShadow = true; head.add(bezel);
+  const faceMat = mirrorM.clone(); faceMat.side = THREE.DoubleSide; faceMat.roughness = 0.035;
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.0168, 64), faceMat);
+  face.position.z = 0.0026; head.add(face);
+  mirror.userData.head = head;
+  mirror.position.set(0.052, 0.019, -0.040);
+  mirror.rotation.set(-0.30, -0.55, 0.06);
   g.add(mirror);
+  root.updateMatrixWorld(true);
+  if (mirror.userData.head) {
+    // aim the mirror so the key reflects into the camera: n = bisector(key, camera)
+    const headPos = new THREE.Vector3(0.052, 0.019, -0.040);
+    const toKey = dirFrom(SPEC.keyAz, SPEC.keyEl).normalize();
+    const toCam = camera.position.clone().sub(headPos).normalize();
+    const n = toKey.add(toCam).normalize();
+    mirror.userData.head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+  }
+  contact(root, 0.010, -0.030, 0.045, 0.030, 0.6, -0.5);
 
-  // probe: lathe shaft with knurl rings + fine tip
+  // probe lying flat
   const prof = [];
   prof.push(new THREE.Vector2(0.0, -0.070));
-  prof.push(new THREE.Vector2(0.0022, -0.068));
-  for (let i = 0; i <= 10; i++) { const t = i / 10; prof.push(new THREE.Vector2(0.0024 + (i % 2) * 0.0004, -0.055 + t * 0.075)); }
-  prof.push(new THREE.Vector2(0.0030, 0.028));
-  prof.push(new THREE.Vector2(0.0011, 0.040));
+  prof.push(new THREE.Vector2(0.0024, -0.068));
+  for (let i = 0; i <= 10; i++) { const t = i / 10; prof.push(new THREE.Vector2(0.0026 + (i % 2) * 0.0004, -0.055 + t * 0.075)); }
+  prof.push(new THREE.Vector2(0.0032, 0.028));
+  prof.push(new THREE.Vector2(0.0012, 0.040));
   prof.push(new THREE.Vector2(0.0004, 0.052));
   const probe = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), steel);
-  probe.rotation.z = Math.PI / 2; probe.rotation.y = -0.5; probe.position.set(-0.055, 0.004, 0.062);
+  probe.rotation.z = Math.PI / 2; probe.rotation.y = -0.5; probe.position.set(-0.052, 0.0034, 0.062);
   probe.castShadow = true; g.add(probe);
+  contact(root, -0.052, 0.062, 0.055, 0.010, 0.65, -0.45);
 
-  // brass lid
+  // brass lid flat on the surface
   const lidPts = [new THREE.Vector2(0, 0), new THREE.Vector2(0.050, 0), new THREE.Vector2(0.054, 0.003),
     new THREE.Vector2(0.054, 0.012), new THREE.Vector2(0.050, 0.014), new THREE.Vector2(0.047, 0.011),
     new THREE.Vector2(0.047, 0.003), new THREE.Vector2(0, 0.002)];
   const lid = new THREE.Mesh(new THREE.LatheGeometry(lidPts, 64), brass);
-  lid.position.set(-0.125, 0.002, 0.028); lid.rotation.y = 0.6; lid.castShadow = true; lid.receiveShadow = true; g.add(lid);
+  lid.position.set(-0.122, 0.0, 0.026); lid.rotation.y = 0.6; lid.castShadow = true; lid.receiveShadow = true; g.add(lid);
+  contact(root, -0.122, 0.026, 0.062, 0.062, 0.7);
 
-  // blue tray with a few files
+  // blue tray with a few files, resting on the surface
   const tray = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.010, 0.055), blue);
   tray.position.set(0.098, 0.005, 0.078); tray.rotation.y = -0.25; tray.castShadow = true; tray.receiveShadow = true; g.add(tray);
+  contact(root, 0.098, 0.078, 0.055, 0.042, 0.6, -0.25);
   for (let i = 0; i < 8; i++) {
     const m = new THREE.Mesh(fileGeo, i % 2 ? gold : steel);
-    m.position.set(0.078 + (i % 4) * 0.012, 0.012, 0.066 + Math.floor(i / 4) * 0.014);
+    m.position.set(0.078 + (i % 4) * 0.012, 0.0112, 0.066 + Math.floor(i / 4) * 0.014);
     m.rotation.set(Math.PI / 2, 0.2 + i * 0.05, 0.1); m.castShadow = true; g.add(m);
   }
   return g;
@@ -212,7 +254,7 @@ renderer.setSize(W, H);
 renderer.shadowMap.enabled = variant !== 'default';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = variant === 'default' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = SPEC.exposure;
+renderer.toneMappingExposure = SPEC.exposure * Number(Q.get('ex') ?? (variant === 'art' ? 1 : 0.58));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 HOST ? HOST.appendChild(renderer.domElement) : document.body.appendChild(renderer.domElement);
 
@@ -233,7 +275,8 @@ const SHOT = Q.get('shot') || 'wide';
 const SHOTS = {
   wide: { target: new THREE.Vector3(-0.004, 0.014, 0.020), az: -24, el: variant === 'art' ? 26 : 34, d: 0.52, fov: 32 },
   hero: { target: new THREE.Vector3(0.050, 0.028, -0.042), az: -30, el: 18, d: 0.235, fov: 30 },
-  mid:  { target: new THREE.Vector3(0.020, 0.020, -0.005), az: -28, el: 24, d: 0.30, fov: 32 }
+  mid:  { target: new THREE.Vector3(0.020, 0.020, -0.005), az: -28, el: 24, d: 0.30, fov: 32 },
+  photo:{ target: new THREE.Vector3(0.000, 0.012, 0.012), az: -8, el: 44, d: 0.44, fov: 34 }
 };
 const SH = SHOTS[SHOT] || SHOTS.wide;
 const camera = new THREE.PerspectiveCamera(SH.fov, W / H, 0.005, 20);
@@ -283,7 +326,7 @@ if (variant !== 'default' && SPEC.dof > 0) {
   const bokeh = new BokehPass(scene, camera, { focus: camera.position.distanceTo(target), aperture: SPEC.dof, maxblur: 0.008 });
   composer.addPass(bokeh);
   const grain = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, amount: { value: variant === 'art' ? 0.055 : 0.03 }, vig: { value: variant === 'art' ? 0.55 : 0.18 } },
+    uniforms: { tDiffuse: { value: null }, amount: { value: variant === 'art' ? 0.055 : 0.03 }, vig: { value: variant === 'art' ? 0.55 : 0.34 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `uniform sampler2D tDiffuse; uniform float amount; uniform float vig; varying vec2 vUv;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
