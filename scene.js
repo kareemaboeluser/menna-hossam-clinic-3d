@@ -107,9 +107,15 @@ const MAT = {
   gold: () => new THREE.MeshPhysicalMaterial({ color: 0xc9a44e, metalness: 1.0, roughness: 0.34, envMapIntensity: 1.0 })
 };
 
-function addTube(parent, pts, radius, mat, tubular = 96) {
+function addTube(parent, pts, radius, mat, tubular = 96, flatten = 1) {
   const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
-  const geo = new THREE.TubeGeometry(curve, tubular, radius, 14, false);
+  const geo = new THREE.TubeGeometry(curve, tubular, radius, 18, false);
+  if (flatten !== 1) {
+    // flatten across the blade's short axis so steel reads as a blade, not a wire
+    const p = geo.attributes.position, n = geo.attributes.normal;
+    for (let i = 0; i < p.count; i++) { p.setY(i, p.getY(i) * flatten); n.setY(i, n.getY(i) / flatten); }
+    p.needsUpdate = true; n.needsUpdate = true; geo.computeVertexNormals();
+  }
   const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
 
@@ -173,13 +179,17 @@ function buildObjects(root) {
     addTube(forceps, [
       [-0.082, 0.000, side * 0.019], [-0.044, 0.003, side * 0.015], [-0.004, 0.007, side * 0.007],
       [0.030, 0.008, side * 0.001], [0.061, 0.005, side * -0.002], [0.084, 0.000, side * -0.004]
-    ], 0.0032, steel);
+    ], 0.0034, steel, 96, 0.62);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0132, 0.0033, 16, 48), steel);
     ring.position.set(-0.096, 0.0016, side * 0.021); ring.rotation.y = Math.PI / 2; ring.rotation.x = 0.1 * side;
     ring.castShadow = true; forceps.add(ring);
   }
-  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.013, 24), steel);
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.013, 28), steel);
   hinge.rotation.z = Math.PI / 2; hinge.position.set(-0.004, 0.008, 0); hinge.castShadow = true; forceps.add(hinge);
+  for (const zz of [-0.0068, 0.0068]) {
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.0012, 20), steel);
+    screw.rotation.z = Math.PI / 2; screw.position.set(-0.004, 0.008, zz); forceps.add(screw);
+  }
   forceps.position.set(0.012, 0.0225, 0.014); forceps.rotation.y = 0.38; forceps.rotation.z = -0.02;
   g.add(forceps);
   contact(root, -0.075, 0.028, 0.030, 0.022, 0.7, 0.4);
@@ -191,8 +201,10 @@ function buildObjects(root) {
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.0019, 0.0019, 0.032, 16), steel);
   neck.rotation.z = Math.PI / 2.4; neck.position.set(0.013, 0.007, 0); neck.castShadow = true; mirror.add(neck);
   const head = new THREE.Group(); head.position.set(0.031, 0.015, 0); mirror.add(head);
-  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.0195, 0.0195, 0.0042, 64), steel);
-  bezel.rotation.x = Math.PI / 2; bezel.castShadow = true; head.add(bezel);
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.0182, 0.0019, 14, 72), steel);
+  bezel.castShadow = true; head.add(bezel);
+  const backPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.0186, 0.0186, 0.0016, 64), steel);
+  backPlate.rotation.x = Math.PI / 2; backPlate.position.z = -0.0022; backPlate.castShadow = true; head.add(backPlate);
   const faceMat = mirrorM.clone(); faceMat.side = THREE.DoubleSide; faceMat.roughness = 0.035;
   const face = new THREE.Mesh(new THREE.CircleGeometry(0.0168, 64), faceMat);
   face.position.z = 0.0026; head.add(face);
@@ -278,7 +290,8 @@ const SHOTS = {
   mid:  { target: new THREE.Vector3(0.020, 0.020, -0.005), az: -28, el: 24, d: 0.30, fov: 32 },
   photo:{ target: new THREE.Vector3(0.000, 0.012, 0.012), az: -8, el: 44, d: 0.44, fov: 34 }
 };
-const SH = SHOTS[SHOT] || SHOTS.wide;
+const SH = Object.assign({}, SHOTS[SHOT] || SHOTS.wide);
+if (W < 560) { SH.fov = Math.max(20, SH.fov - 7); SH.d = SH.d * 1.32; }
 const camera = new THREE.PerspectiveCamera(SH.fov, W / H, 0.005, 20);
 const target = SH.target;
 const camPos = dirFrom(Number(Q.get('az') ?? SH.az), Number(Q.get('el') ?? SH.el)).multiplyScalar(Number(Q.get('d') ?? SH.d)).add(target);

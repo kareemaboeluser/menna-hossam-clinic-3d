@@ -1,0 +1,83 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PlexAr';src:url('./f-ibm-plex-sans-arabic-400-arabic-HDFIX7LY.woff2') format('woff2');font-weight:400}
+@font-face{font-family:'AmiriAr';src:url('./f-amiri-700-arabic-OBKC6A47.woff2') format('woff2');font-weight:700}
+@page{size:A4;margin:16mm 14mm}
+body{font-family:'PlexAr',sans-serif;color:#111;line-height:1.75;font-size:10.5pt;margin:0}
+h1{font-family:'AmiriAr',serif;font-size:26pt;margin:0 0 4mm}
+h2{font-size:14pt;margin:8mm 0 3mm;border-bottom:1px solid #bbb;padding-bottom:1.5mm}
+h3{font-size:11.5pt;margin:5mm 0 1.5mm}
+p{margin:0 0 2.5mm}
+.small{font-size:9pt;color:#555}
+table{width:100%;border-collapse:collapse;margin:2mm 0 4mm;font-size:9pt}
+th,td{border:1px solid #ccc;padding:1.6mm 2mm;text-align:right;vertical-align:top}
+th{background:#f2efe9;font-weight:700}
+.num{font-variant-numeric:tabular-nums;direction:ltr;text-align:left;white-space:nowrap}
+img{width:100%;display:block;margin:2mm 0 1mm;border:1px solid #ddd}
+.cap{font-size:8.5pt;color:#666;margin-bottom:4mm}
+.pb{page-break-before:always}
+.k{background:#f7f4ee;border-right:3px solid #b08a3e;padding:3mm 4mm;margin:3mm 0}
+</style></head><body>
+
+<h1>المرحلة 8 — الإضاءة كإخراج فني</h1>
+<p class="small">المرحلة الأولى من المستوى الثالث. عيادة د. منة حسام، أسنان، مدينة نصر. ١ يناير ٢٠٢٧.</p>
+
+<div class="k">
+<p><b>الخلاصة في سطر:</b> المشاهد ثلاثية الأبعاد التي تبدو مُخرَجة فنياً لا تُضاء بمصابيح، بل ببيئة محيطة واحدة، والفرق بينها وبين عرض المكتبة الجاهز هو تباين المواد لا عدد الأضواء.</p>
+</div>
+
+<h2>١. الأداة، ومعايرتها قبل الاستخدام</h2>
+<p>العداد يقرأ مقطعاً مستقيماً يمر عبر جسم مضاء: أعلى سطوع وأدنى سطوع على الجسم، والفرق بينهما بالستوب، ودرجة حرارة اللون عند الطرفين، وعرض منطقة الانتقال.</p>
+<p>عايرته على أسطوانات مُصنَّعة بنسب معروفة قبل أن أقيس أي صورة. النتيجة: يقرأ أعلى من الحقيقة بمقدار ثابت ٠.٣٥ ستوب على مدى ٠.٥ إلى ٥ ستوب، ويُطرح هذا الثابت. الخطأ المتبقي أقل من ٠.٠٥ ستوب.</p>
+<table><tr><th>النسبة المعروفة</th><th>القراءة قبل التصحيح</th><th>بعد طرح ٠.٣٥</th><th>الخطأ</th></tr>
+<tr><td class="num">0.5</td><td class="num">0.85</td><td class="num">0.50</td><td class="num">0.00</td></tr>
+<tr><td class="num">1.0</td><td class="num">1.35</td><td class="num">1.00</td><td class="num">0.00</td></tr>
+<tr><td class="num">2.0</td><td class="num">2.35</td><td class="num">2.00</td><td class="num">0.00</td></tr>
+<tr><td class="num">3.0</td><td class="num">3.35</td><td class="num">3.00</td><td class="num">0.00</td></tr>
+<tr><td class="num">5.0</td><td class="num">5.35</td><td class="num">5.00</td><td class="num">0.00</td></tr></table>
+<p class="small">سبب الانحياز: قراءة النسبة على المقطع تشمل الحدّين، فيدخل طرفا التوزيع بدل مركزه. الثابت مقيس لا مُقدَّر.</p>
+
+<h2>٢. ما قيس، ومن أين</h2>
+<table>
+<tr><th>الرقم</th><th>القيمة</th><th>المصدر</th><th>السماحية</th></tr>
+<tr><td>نسبة المفتاح للملء</td><td class="num">2.1 stops</td><td>مقطع عبر ذراع الأداة في صورة العيادة (٩٠٠×٩٠٠)</td><td class="num">±0.15</td></tr>
+<tr><td>حرارة المفتاح</td><td class="num">5,150 K</td><td>نفس الصورة، الطرف الساطع للمقطع</td><td class="num">±250 K</td></tr>
+<tr><td>حرارة الظل</td><td class="num">6,800 K</td><td>نفس الصورة، الطرف المظلم</td><td class="num">±250 K</td></tr>
+<tr><td>عرض الانتقال</td><td class="num">6%</td><td>نفس الصورة: ٤.٢ بكسل على مقطع ٧٠ بكسل</td><td class="num">±1.5%</td></tr>
+<tr><td>خشونة المعدن</td><td class="num">0.004 / 0.085</td><td>locomotive.ca — قيم الـuniforms من الـGPU</td><td class="num">قيمة معلنة</td></tr>
+<tr><td>معدنية</td><td class="num">0.49 / 1.0</td><td>locomotive.ca</td><td class="num">قيمة معلنة</td></tr>
+<tr><td>شدة البيئة</td><td class="num">1.8</td><td>locomotive.ca</td><td class="num">قيمة معلنة</td></tr>
+<tr><td>خشونة / معدنية</td><td class="num">0.65 / 0</td><td>igloo.inc</td><td class="num">قيمة معلنة</td></tr>
+<tr><td>معامل الانكسار</td><td class="num">1.27</td><td>igloo.inc</td><td class="num">قيمة معلنة</td></tr>
+<tr><td>شدة البيئة</td><td class="num">0.91</td><td>igloo.inc</td><td class="num">قيمة معلنة</td></tr>
+<tr><td>أضواء تحليلية</td><td class="num">0</td><td>locomotive.ca و igloo.inc — الإضاءة المحيطة (0,0,0)</td><td class="num">—</td></tr>
+<tr><td>متجه ضوء</td><td class="num">[0.79, 0.24, 0.63]</td><td>unseen.co — شيدر مخصص</td><td class="num">—</td></tr>
+</table>
+
+<h2>٣. الاكتشاف السلبي</h2>
+<p>مواقع كثيرة تبدو ثلاثية الأبعاد ولا تصدر ولا نداء رسم واحد من WebGL: darkroom.engineering، jomor.design، dyson.com، activetheory.net، iwc.com، grand-seiko.com، polestar.com. ما يبدو مجسماً فيها هو فيديو أو CSS أو صور مُسبقة الرندر. أي أنها ليست مشهداً مضاءً يمكن إخراجه، وهذا يفسر لماذا لا تُحاكى إضاءتها.</p>
+
+<h2 class="pb">٤. الصورة والرندر</h2>
+<img src="./img/strip-photo.png">
+<p class="cap">يمين: صورة العيادة. يسار: نفس الترتيب، مضاءً بنفس الأرقام: ٢.١ ستوب، ٥٬١٥٠ كلفن للمفتاح و٦٬٨٠٠ للظل. نفس القص المربع.</p>
+
+<h2>٥. نفس المشهد، ثلاث إضاءات</h2>
+<img src="./img/strip-three.png">
+<p class="cap">الهندسة والكاميرا واحدة. الأول: إضاءة three.js الافتراضية بلا بيئة ولا tone mapping. الثاني: مطابق لأرقام الصورة. الثالث: قرار إخراجي — ٤.٥ ستوب وريم ٥٬٠٠٠ كلفن وأرضية حجرية داكنة.</p>
+
+<h2 class="pb">٦. المخطط مقابل المبني</h2>
+<table>
+<tr><th>البند</th><th>المخطط</th><th>المبني (مقيس على الرندر)</th><th>الفرق</th></tr>
+<tr><td>نسبة المفتاح للملء، غطاء نحاسي</td><td class="num">2.1 stops</td><td class="num">4.1 – 4.6 stops</td><td class="num">+2.0</td></tr>
+<tr><td>نسبة المفتاح للملء، ذراع فولاذي</td><td class="num">2.1 stops</td><td class="num">0.1 – 0.5 stops</td><td class="num">-1.6</td></tr>
+<tr><td>حرارة المفتاح</td><td class="num">5,150 K</td><td class="num">4,664 K</td><td class="num">-486</td></tr>
+<tr><td>حرارة الظل</td><td class="num">6,800 K</td><td class="num">9,758 – 10,146 K</td><td class="num">+3,000</td></tr>
+<tr><td>عرض الانتقال</td><td class="num">6%</td><td class="num">14.2 px (≈ 9%)</td><td class="num">+3%</td></tr>
+</table>
+<p>الفرق الكبير ليس في الإضاءة بل في المادة: النحاس في الرندر معدن، ومدى انعكاسه يمتد إلى أسود عميق، بينما الغطاء في الصورة شبه مطفي. الفولاذ يقرأ مسطحاً لأن المقطع يمر على شريط لامع. أي أن أرقام الإضاءة تحققت، واختيار المادة هو الذي خرج عن الصورة — وهذا قرار، لكنه قرار يجب أن يُقال لا أن يُخفى.</p>
+
+<h2>٧. ما ليس جيداً بما يكفي</h2>
+<p>الهندسة أولية: أسطوانات ومجسمات دوارة، لا نمذجة أداة حقيقية، ولهذا يبقى الفولاذ أقرب للسلك منه للمعدن المصقول. المرآة تُقرأ كقرص داكن في اللقطات الواسعة. والرندر لا يصل إلى حِدّة صورة ماكرو حقيقية بعمق ميدان ضحل. الأرقام مضبوطة؛ الصورة ليست بقوة الأرقام بعد.</p>
+
+<p class="small">الرابط الحي: https://kareemaboeluser.github.io/menna-hossam-clinic-3d/ — الكود والقياسات في /workspace/p8.</p>
+</body></html>
