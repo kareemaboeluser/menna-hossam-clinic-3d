@@ -7,7 +7,10 @@ import { makeShot } from './lib/shot.js';
 import { makeComposer } from './lib/post.js';
 
 const Q = new URLSearchParams(location.search);
-const variant = Q.get('v') || 'art';
+const VARIANTS = ['art', 'matched', 'default'];
+const vRaw = Q.get('v');
+// an unknown ?v= must not build an empty scene: fall back to the page's own variant
+const variant = VARIANTS.includes(vRaw) ? vRaw : 'art';
 const isStill = Q.get('still') === '1' || !document.querySelector('.shot-track');
 const FILM = Q.get('film');
 const isFilm = FILM !== null && FILM !== '' && !Number.isNaN(Number(FILM));
@@ -289,10 +292,14 @@ if (!isStill) {
     el.style.setProperty('--p', span(t, from, to).toFixed(4));
   });
 
+  // card A is fully in from the first paint: the page opens with the name on it, not with
+  // an unlabelled image that only gets a title once the visitor scrolls.
+  const CARD_A_HOLD = 0.22;
   const typeAt = (t) => {
-    setCard(cardA, t);
+    const ca = Math.max(t, CARD_A_HOLD);
+    setCard(cardA, ca);
     // card A leaves the frame as the camera starts to travel
-    const out = 1 - span(t, 0.30, 0.40);
+    const out = 1 - span(ca, 0.30, 0.40);
     cardA.forEach(el => el.style.setProperty('--q', out.toFixed(4)));
     setCard(cardB, t);
     if (cue) cue.style.opacity = (1 - span(t, 0.02, 0.12)).toFixed(3);
@@ -325,14 +332,14 @@ if (!isStill) {
       render(t, intro);
       // the film opens: while the entrance plays the type timeline runs too, so the
       // title lands even if nobody has scrolled yet
-      typeAt(Math.max(t, intro * 0.145));
+      typeAt(t);
       if (veil) veil.style.opacity = (1 - clamp(intro * 1.4)).toFixed(3);
       window.__lastT = t;
       dirty = false;
     }
     requestAnimationFrame(tick);
   };
-  render(t, intro); typeAt(Math.max(t, intro * 0.145)); if (veil) veil.style.opacity = (1 - clamp(intro * 1.4)).toFixed(3);
+  render(t, intro); typeAt(t); if (veil) veil.style.opacity = (1 - clamp(intro * 1.4)).toFixed(3);
   window.__lastT = t;
   requestAnimationFrame(tick);
 
