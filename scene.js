@@ -18,10 +18,10 @@ const isFilm = FILM !== null && FILM !== '' && !Number.isNaN(Number(FILM));
 /* ---------- measured constants: every number here has a source in the spec ---------- */
 const BASE = {
   matched: {
-    keyAz: -42, keyEl: 46, keyK: 5150, keyI: 1.00,
-    fillAz: 75, fillEl: 18, fillK: 6800, fillStops: 2.1,
+    keyAz: -22, keyEl: 50, keyK: 5150, keyI: 1.25,
+    fillAz: 64, fillEl: 14, fillK: 6800, fillStops: 1.8,
     rimAz: 168, rimEl: 52, rimK: 5600, rimStops: -0.3,
-    env: 1.0, exposure: 1.0, bg: 0xdfd8cb, dof: 0.0012
+    env: 2.5, exposure: 1.0, bg: 0xdfd8cb, dof: 0.0012
   },
   art: {
     keyAz: -50, keyEl: 52, keyK: 5600, keyI: 1.00,
@@ -109,7 +109,7 @@ renderer.setSize(W, H);
 renderer.shadowMap.enabled = variant !== 'default';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = variant === 'default' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = SPEC.exposure * Number(Q.get('ex') ?? (variant === 'art' ? 1 : 0.58));
+renderer.toneMappingExposure = SPEC.exposure * Number(Q.get('ex') ?? (variant === 'art' ? 1 : 0.72));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 if ('transmissionResolutionScale' in renderer) renderer.transmissionResolutionScale = QL ? 0.6 : 1.0;
 HOST ? HOST.appendChild(renderer.domElement) : document.body.appendChild(renderer.domElement);
@@ -218,12 +218,23 @@ if (variant === 'default') {
 /* ---------- the room, built after the environment scale so it keeps its own numbers ---------- */
 if (wantRoom) {
   const win = windowFromSpec(SPEC);
-  buildRoom(scene, {
+  const roomG = buildRoom(scene, {
     spec: SPEC, kind: isLab ? 'lab' : 'dental', win,
     dark: variant !== 'matched',
     tableColor: isLab ? parseInt(Q.get('bcol') ?? '22262a', 16) : undefined,
     tableRoughness: isLab ? Number(Q.get('brough') ?? 0.75) : undefined
   });
+  /* the room gets its own light, on its own layer: the set's key never touches the wall,
+     so the wall/floor corner and the value change are lit rather than inferred. */
+  const roomLight = new THREE.SpotLight(kelvin(win.k - 700), Number(Q.get('rf') ?? 4.6), 11, 1.38, 1.0, 2.2);
+  roomLight.position.set(win.x * 0.3, 2.25, -0.5);
+  roomLight.target.position.set(0.0, -0.74, -1.02);
+  scene.add(roomLight); scene.add(roomLight.target);
+  // a raking directional on the room: no falloff to fight, so the wall/floor corner has a gradient
+  const roomDir = new THREE.DirectionalLight(kelvin(win.k - 500), 0.6);
+  roomDir.position.set(-0.7, 1.1, -0.35);
+  roomDir.target.position.set(0.2, -0.76, -1.05);
+  scene.add(roomDir); scene.add(roomDir.target);
 } else {
   const tableMat = variant === 'art'
     ? new THREE.MeshPhysicalMaterial({ color: 0x14161a, metalness: 0.0, roughness: 0.42, envMapIntensity: 1.0 })
@@ -243,7 +254,7 @@ const post = makeComposer(renderer, scene, camera, {
   aoStrength: Q.get('aos') ?? 2.6,
   aoMaxDistance: Q.get('aomd') ?? 0.85,
   aoSamples: QL ? 8 : 16,
-  grainAmount: variant === 'art' ? 0.055 : 0.03,
+  grainAmount: variant === 'art' ? 0.055 : 0.010,
   vignette: variant === 'art' ? 0.55 : 0.34,
   quality: QL ? 0.6 : 1,
   aoMode: Q.get('aomode') || null,
@@ -267,7 +278,7 @@ function render(t = 0, intro = 1) {
     camera.position.lerp(camera.position.clone().add(dirFrom(s.az, s.el).multiplyScalar(extra)), 1);
     camera.lookAt(tg);
   }
-  renderer.toneMappingExposure = (SPEC.exposure * Number(Q.get('ex') ?? (variant === 'art' ? 1 : 0.58))) * L.exposureLift * lerp(0.55, 1, intro);
+  renderer.toneMappingExposure = (SPEC.exposure * Number(Q.get('ex') ?? (variant === 'art' ? 1 : 0.72))) * L.exposureLift * lerp(0.55, 1, intro);
   if (post.bokeh) post.setFocus(camera.position.distanceTo(tg));
   post.composer.render();
   lastCam = { s, tg };
