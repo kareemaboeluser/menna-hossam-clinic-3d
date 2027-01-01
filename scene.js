@@ -323,14 +323,16 @@ if (!isStill) {
     }
     if (dirty || Math.abs(t - (window.__lastT ?? -1)) > 0.0002) {
       render(t, intro);
-      typeAt(t);
+      // the film opens: while the entrance plays the type timeline runs too, so the
+      // title lands even if nobody has scrolled yet
+      typeAt(Math.max(t, intro * 0.145));
       if (veil) veil.style.opacity = (1 - clamp(intro * 1.4)).toFixed(3);
       window.__lastT = t;
       dirty = false;
     }
     requestAnimationFrame(tick);
   };
-  render(t, intro); typeAt(t); if (veil) veil.style.opacity = (1 - clamp(intro * 1.4)).toFixed(3);
+  render(t, intro); typeAt(Math.max(t, intro * 0.145)); if (veil) veil.style.opacity = (1 - clamp(intro * 1.4)).toFixed(3);
   window.__lastT = t;
   requestAnimationFrame(tick);
 
