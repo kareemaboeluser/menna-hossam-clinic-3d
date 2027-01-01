@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { kelvin, dirFrom, clamp, span, lerp, verticalTexture } from './lib/kit.js';
-import { buildEnv, windowFromSpec } from './lib/env.js';
-import { buildRoom } from './lib/room.js';
-import { buildDental, buildLab } from './lib/set.js';
-import { makeShot } from './lib/shot.js';
-import { makeComposer } from './lib/post.js';
+import { kelvin, dirFrom, clamp, span, lerp, verticalTexture } from './lib/kit.js?v=8';
+import { buildEnv, windowFromSpec } from './lib/env.js?v=8';
+import { buildRoom } from './lib/room.js?v=8';
+import { buildDental, buildLab } from './lib/set.js?v=8';
+import { makeShot } from './lib/shot.js?v=8';
+import { makeComposer } from './lib/post.js?v=8';
 
 const Q = new URLSearchParams(location.search);
 const VARIANTS = ['art', 'matched', 'default'];
