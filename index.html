@@ -1,0 +1,60 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>د. منة حسام — عيادة أسنان، مدينة نصر</title>
+<meta name="description" content="تصميم عرض غير رسمي لعيادة د. منة حسام لطب الأسنان — مشهد ثلاثي الأبعاد مبني على إضاءة صورة العيادة نفسها.">
+<link rel="stylesheet" href="./page.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+</head>
+<body>
+<div class="banner">نسخة تجريبية غير رسمية</div>
+
+<header class="hero">
+  <div id="scene" class="scene" aria-hidden="true"></div>
+  <div class="hero-copy">
+    <p class="kicker">مدينة نصر — القاهرة</p>
+    <h1>د. منة حسام</h1>
+    <p class="sub">عيادة أسنان</p>
+    <a class="cta" href="tel:+201067813206">احجز: ٠١٠٦ ٧٨١ ٣٢٠٦</a>
+    <p class="hint">المشهد ثلاثي الأبعاد حي — حرّك المؤشر عليه.</p>
+  </div>
+</header>
+
+<section class="block">
+  <h2>الأدوات: صورة، ثم رندر</h2>
+  <p class="lead">الصورة الحقيقية لأدوات الأسنان، والرندر مبني على نفس الأرقام: نفس اتجاه المفتاح، نفس نسبة المفتاح للملء، نفس درجة حرارة اللون.</p>
+  <figure><img src="./img/strip-photo.png" alt="صورة أدوات العيادة وجانبها رندر مبني على نفس الإضاءة"><figcaption>يمين: صورة الأدوات. يسار: الرندر.</figcaption></figure>
+</section>
+
+<section class="block">
+  <h2>نفس المشهد، ثلاث إضاءات</h2>
+  <p class="lead">الهندسة والكاميرا واحدة. اللي بيتغير الإضاءة والمواد فقط. الأول هو ما يخرج من مكتبة جاهزة، والتاني مبني على قياس الصورة، والتالت قرار إخراجي.</p>
+  <figure><img src="./img/strip-three.png" alt="ثلاث نسخ من نفس المشهد بإضاءات مختلفة"><figcaption>افتح الصورة بالحجم الكامل للمقارنة.</figcaption></figure>
+</section>
+
+<section class="block spec">
+  <h2>الأرقام ومصادرها</h2>
+  <ul>
+    <li><b>٢.١ ستوب</b> نسبة المفتاح للملء — مقطعة عبر ذراع الأداة في صورة العيادة (العداد معاير: خطأ أقل من ٠.٠٥ ستوب).</li>
+    <li><b>٥٬١٥٠ كلفن</b> المفتاح و<b>٦٬٨٠٠ كلفن</b> الظل — من نفس الصورة، لون المنطقة المضاءة والمنطقة المظلمة.</li>
+    <li><b>٦٪</b> عرض منطقة الانتقال (terminator) من عرض الجسم — إضاءة ناعمة، مصدر كبير.</li>
+    <li><b>roughness ٠.٠٠٤–٠.٠٨٥ / metalness ٠.٥–١.٠ / envMapIntensity ١.٨ / صفر أضواء تحليلية</b> — مقروءة من الـGPU لموقع locomotive.ca.</li>
+    <li><b>roughness ٠.٦٥ / metalness ٠ / envMapIntensity ٠.٩١</b> — مقروءة من igloo.inc.</li>
+  </ul>
+</section>
+
+<section class="block services">
+  <h2>الخدمات</h2>
+  <ul><li>علاج الجذور</li><li>فحص الأسنان</li><li>تبييض الأسنان</li></ul>
+  <p class="note">الخدمات الثلاث كما وردت في الموقع القديم للعيادة. المواعيد غير منشورة.</p>
+  <p><a href="mailto:mennaallah.hossam@dentistry.cu.edu.eg">mennaallah.hossam@dentistry.cu.edu.eg</a></p>
+</section>
+
+<footer>
+  <p>تصميم عرض غير رسمي. النصوص والبيانات من الموقع القديم للعيادة، وصورة الأدوات من ويكيميديا كومنز برخصة CC BY 2.0 وليست من عيادة الطبيبة.</p>
+</footer>
+<script type="module" src="./scene.js?v=art&shot=wide"></script>
+</body>
+</html>
